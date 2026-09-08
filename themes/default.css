@@ -20,7 +20,7 @@
     --qd-text: #ccc;
     --qd-accent: #ff3333;
     --qd-heading: #fff;
-    --qd-muted: #555;
+    --qd-muted: #8a8a8a;
     --qd-border: #222;
     --qd-code-bg: #0a0a0a;
     --qd-font: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -355,7 +355,7 @@ body::before {
 .post-description {
     margin-top: 0.75rem;
     font-size: 0.9rem;
-    color: #888;
+    color: var(--qd-muted);
 }
 
 .tag-cloud {
@@ -724,7 +724,7 @@ body::before {
     --qd-text: #333;
     --qd-accent: #cc2200;
     --qd-heading: #111;
-    --qd-muted: #888;
+    --qd-muted: #6a6a6a;
     --qd-border: #ddd;
     --qd-code-bg: #e8e8e8;
 }
