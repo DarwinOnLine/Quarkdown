@@ -8,6 +8,23 @@ export class I18n {
     this.currentLang = defaultLanguage;
   }
 
+  /**
+   * Current language. An accessor rather than a plain field so that every
+   * assignment — from resolve() or from a direct `i18n.currentLang = x` —
+   * keeps <html lang> in sync. Screen readers take their pronunciation from
+   * that attribute, and a client-rendered SPA has no other chance to set it.
+   */
+  get currentLang() {
+    return this._currentLang;
+  }
+
+  set currentLang(lang) {
+    this._currentLang = lang;
+    if (lang && typeof document !== 'undefined') {
+      document.documentElement.setAttribute('lang', lang);
+    }
+  }
+
   /** Detect language from browser preferences */
   detectLanguage() {
     const browserLang = (navigator.language || navigator.userLanguage || '').split('-')[0];

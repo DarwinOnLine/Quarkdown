@@ -2,7 +2,9 @@
   "baseUrl": "https://example.github.io",
   "siteName": "My Blog",
   "siteDescription": "My personal blog",
-  "languages": ["en"],
+  "languages": [
+    "en"
+  ],
   "postsDir": "posts",
   "defaultImage": "assets/images/default-og.png",
   "stylesheetPath": "themes/default.css",
@@ -13,5 +15,15 @@
   ],
   "feedFileName": "feed.xml",
   "maxItems": 20,
-  "sitemapFileName": "sitemap.xml"
+  "sitemapFileName": "sitemap.xml",
+  "hljsTheme": "themes/highlight-github-dark.css",
+  "stylesheets": [
+    "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap"
+  ],
+  "preconnect": [
+    "https://fonts.googleapis.com",
+    "https://fonts.gstatic.com",
+    "https://cdn.jsdelivr.net",
+    "https://cdnjs.cloudflare.com"
+  ]
 }

@@ -80,10 +80,24 @@ export class ContentLoader {
     });
   }
 
-  /** Add loading="lazy" to all images */
+  /**
+   * Lazy-load images, except the first one.
+   *
+   * The first image is almost always the hero, i.e. the LCP candidate:
+   * loading="lazy" on it defers its request until layout, which delays the
+   * LCP instead of improving it. It gets fetchpriority="high" instead.
+   */
   lazyLoadImages(container) {
-    container.querySelectorAll('img:not([loading])').forEach((img) => {
-      img.setAttribute('loading', 'lazy');
+    // Index over every image, not just the unannotated ones, so an explicit
+    // loading="..." on the hero cannot shift the "first image" downwards.
+    container.querySelectorAll('img').forEach((img, i) => {
+      if (!img.hasAttribute('loading')) {
+        img.setAttribute('loading', i === 0 ? 'eager' : 'lazy');
+      }
+      if (i === 0 && !img.hasAttribute('fetchpriority')) {
+        img.setAttribute('fetchpriority', 'high');
+      }
+      if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
     });
   }
 

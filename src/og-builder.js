@@ -25,8 +25,13 @@ function escapeHtml(str) {
  * @param {string} config.defaultImage - Default OG image relative to baseUrl
  * @param {string} config.rootDir - Root directory for reading/writing
  * @param {string} [config.stylesheetPath] - CSS path (default: 'styles.css')
- * @param {string} [config.hljsTheme] - Highlight.js theme URL
- * @param {string[]} [config.scripts] - Script tags to include
+ * @param {string} [config.hljsTheme] - Highlight.js theme URL or local path
+ * @param {string[]} [config.stylesheets] - Extra stylesheets (web fonts...), linked
+ *   from <head> so they download in parallel instead of behind a CSS @import
+ * @param {string[]} [config.preconnect] - Origins to preconnect (crossorigin is
+ *   added automatically for font hosts)
+ * @param {string[]} [config.scripts] - Script tags to include (emitted with defer,
+ *   which keeps document order while unblocking the parser)
  * @param {Object} [config.pages] - Static pages keyed by slug: { meta?: { [lang]: { title, description, image } } }
  */
 function resolveI18n(value, lang) {
@@ -43,23 +48,33 @@ export function buildOGPages(config) {
     defaultImage = '',
     rootDir,
     stylesheetPath = 'styles.css',
-    hljsTheme = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css',
+    hljsTheme = 'themes/highlight-github-dark.css',
+    stylesheets = [],
+    preconnect = [],
     scripts = [],
     pages = null,
   } = config;
 
   const defaultImg = defaultImage ? `${baseUrl}/${defaultImage}` : '';
 
-  function spaPage({ ogType, title, description, image, url }) {
-    const scriptTags = scripts.map(s => `        <script src="${s}"></script>`).join('\n');
+  function spaPage({ ogType, title, description, image, url, lang }) {
+    // defer on every dependency: the parser is not blocked, and deferred
+    // scripts still run in document order, so init.js keeps seeing marked/hljs.
+    const scriptTags = scripts.map(s => `        <script src="${s}" defer></script>`).join('\n');
+    const preconnectTags = preconnect
+      .map(origin => `        <link rel="preconnect" href="${origin}"${/fonts\.gstatic\.com/.test(origin) ? ' crossorigin' : ''} />`)
+      .join('\n');
+    const extraStyles = stylesheets
+      .map(href => `        <link rel="stylesheet" href="${href}" />`)
+      .join('\n');
     return `<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml">
+<html lang="${escapeHtml(lang)}" xmlns="http://www.w3.org/1999/xhtml">
     <head>
         <base href="/" />
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="stylesheet" type="text/css" media="all" href="${stylesheetPath}" />
-${hljsTheme ? `        <link rel="stylesheet" href="${hljsTheme}">` : ''}
+${[preconnectTags, extraStyles].filter(Boolean).map(b => b + '\n').join('')}        <link rel="stylesheet" type="text/css" media="all" href="${stylesheetPath}" />
+${hljsTheme ? `        <link rel="stylesheet" href="${hljsTheme}" />` : ''}
         <title>${escapeHtml(title)}</title>
         <!-- Open Graph -->
         <meta property="og:type" content="${ogType}" />
@@ -74,7 +89,7 @@ ${hljsTheme ? `        <link rel="stylesheet" href="${hljsTheme}">` : ''}
         <meta name="twitter:image" content="${escapeHtml(image)}" />
     </head>
     <body>
-        <div id="content"></div>
+        <main id="content"></main>
 ${scriptTags}
     </body>
 </html>`;
@@ -98,6 +113,7 @@ ${scriptTags}
       description: langSiteName,
       image: defaultImg,
       url: `${baseUrl}/${lang}`,
+      lang,
     }));
 
     // Blog listing
@@ -107,6 +123,7 @@ ${scriptTags}
       description: 'Blog',
       image: defaultImg,
       url: `${baseUrl}/${lang}/blog`,
+      lang,
     }));
 
     // Article pages
@@ -120,6 +137,7 @@ ${scriptTags}
           description: post.description,
           image: post.image ? `${baseUrl}/${post.image}` : defaultImg,
           url: `${baseUrl}/${lang}/blog/${post.slug}`,
+          lang,
         })
       );
       (post.tags || []).forEach(tag => tags.add(tag));
@@ -134,6 +152,7 @@ ${scriptTags}
         description: meta.description || langSiteName,
         image: meta.image ? `${baseUrl}/${meta.image}` : defaultImg,
         url: `${baseUrl}/${lang}/${slug}`,
+        lang,
       }));
     }
 
@@ -147,6 +166,7 @@ ${scriptTags}
           description: `Posts tagged "${tag}"`,
           image: defaultImg,
           url: `${baseUrl}/${lang}/blog/tag/${encodeURIComponent(tag)}`,
+          lang,
         })
       );
     }

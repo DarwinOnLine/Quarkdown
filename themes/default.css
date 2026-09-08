@@ -11,9 +11,15 @@
  * --qd-font: body font
  * --qd-font-mono: monospace font
  * --qd-max-width: content max width
+ *
+ * Fonts are NOT @imported here on purpose: a remote @import is fetched only
+ * once this stylesheet is parsed, which serializes the requests. Link them
+ * from the HTML <head> instead so they download in parallel:
+ *
+ *   <link rel="preconnect" href="https://fonts.googleapis.com" />
+ *   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+ *   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" />
  */
-
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap');
 
 :root {
     --qd-bg: #111;
