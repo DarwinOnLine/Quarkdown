@@ -16,7 +16,7 @@ Zero-dependency Markdown SPA blog engine for GitHub Pages.
 - **Client-side search** — full-text search overlay (title, description, tags, content) with `Ctrl+K` / `Cmd+K` shortcut
 - **Reading time** — estimated reading time displayed on posts
 - **Table of contents** — floating sidebar TOC generated from h2/h3 headings, with scroll spy and click-outside-to-close
-- **Lazy loading** — automatic `loading="lazy"` on all images
+- **Lazy loading** — automatic `loading="lazy"` on images, except the hero (LCP candidate), which gets `fetchpriority="high"`
 - **Light/Dark/System theme** — three-way toggle with OS detection and localStorage persistence
 - **Canonical URLs** — dynamic `<link rel="canonical">` on every page
 - **Open Graph builder** — static OG meta pages for GitHub Pages social sharing (including tag pages)
@@ -27,7 +27,8 @@ Zero-dependency Markdown SPA blog engine for GitHub Pages.
 - **Cursor dot** — decorative mouse-following dot (optional)
 - **Analytics** — provider-agnostic page view tracking (Umami, Plausible, Fathom, Google Analytics, or custom)
 - **Theming** — CSS custom properties for easy customization
-- **Accessibility** — ARIA labels, roles, and states on all interactive elements
+- **Accessibility** — ARIA labels, roles and states on all interactive elements, `<main>` landmark, `<html lang>` kept in sync with the active language, WCAG AA contrast on the default theme
+- **Performance** — no render-blocking third-party CSS, parallel font/CDN loading with `preconnect`, `defer` on all script dependencies
 - **Zero build step** — works directly from a static file server
 
 ## Prerequisites
@@ -266,6 +267,37 @@ Override CSS custom properties to customize the look:
 }
 ```
 
+### Web fonts
+
+`themes/default.css` deliberately does **not** `@import` its Google Fonts: a
+remote `@import` is only discovered once the stylesheet has been parsed, which
+serializes the requests (`styles.css` -> `default.css` -> `fonts.googleapis.com`
+-> `fonts.gstatic.com`). Link them from `<head>` instead so they download in
+parallel:
+
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" />
+```
+
+> **Upgrading:** if you were relying on the old `@import`, add those three
+> lines to your `index.html` and `404.html`, plus `stylesheets` and
+> `preconnect` in `quarkdown.json` so the generated OG pages match.
+
+### Syntax highlighting theme
+
+The highlight.js stylesheet is vendored as `themes/highlight-github-dark.css`
+rather than loaded from a CDN: a third-party stylesheet is render-blocking and
+costs a full DNS + TLS handshake before the first paint, for ~1.3 kB.
+
+> **Upgrading (breaking):** `buildOGPages`'s `hljsTheme` default changed from the
+> cdnjs URL to `themes/highlight-github-dark.css`. If you generate OG pages
+> without setting `hljsTheme` and have not copied `themes/` into your site root,
+> the generated pages will 404 on that stylesheet and silently lose syntax
+> highlighting. Either copy `themes/highlight-github-dark.css` alongside your
+> theme, or set `hljsTheme` back to the CDN URL in `quarkdown.json`.
+
 ## Open Graph Builder
 
 Generate static HTML files with proper OG meta tags for social sharing on GitHub Pages:
@@ -273,6 +305,25 @@ Generate static HTML files with proper OG meta tags for social sharing on GitHub
 ```bash
 node build-og.js
 ```
+
+These generated pages are what search engines, crawlers and site analyzers
+actually fetch on deep URLs, so they carry the same `<html lang>`, `<main>`,
+`preconnect` hints and `defer`ed scripts as the shell. Relevant
+`quarkdown.json` keys:
+
+```json
+{
+  "stylesheetPath": "themes/default.css",
+  "hljsTheme": "themes/highlight-github-dark.css",
+  "stylesheets": ["https://fonts.googleapis.com/css2?family=..."],
+  "preconnect": ["https://fonts.googleapis.com", "https://fonts.gstatic.com"],
+  "scripts": ["https://cdn.jsdelivr.net/npm/marked/marked.min.js", "init.js"]
+}
+```
+
+`scripts` entries are emitted with `defer`. Deferred scripts still execute in
+document order, so a bootstrap script listed last keeps seeing `marked` and
+`hljs` — but it must be listed *after* its dependencies.
 
 ## RSS Feed Builder
 
