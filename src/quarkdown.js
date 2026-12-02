@@ -316,7 +316,7 @@ export class Quarkdown {
       this.content.scrollToHash();
       if (this.config.externalLinksNewTab) this.content.openExternalLinks(this.container);
       this.content.executeScripts(this.container);
-      if (this.config.themeToggle) this._injectThemeToggle();
+      this._enhanceNav();
       this.meta.update(meta.title ? meta : null);
     } catch (error) {
       console.error('Quarkdown: Failed to load page:', error);
@@ -352,7 +352,7 @@ export class Quarkdown {
       this.content.lazyLoadImages(this.container);
       this.content.scrollToHash();
       if (this.config.externalLinksNewTab) this.content.openExternalLinks(this.container);
-      if (this.config.themeToggle) this._injectThemeToggle();
+      this._enhanceNav();
       this.meta.update();
     } catch (error) {
       console.error('Quarkdown: Failed to load home page:', error);
@@ -423,7 +423,7 @@ export class Quarkdown {
         </div>
       `;
     }
-    if (this.config.themeToggle) this._injectThemeToggle();
+    this._enhanceNav();
     this.meta.update();
   }
 
@@ -450,7 +450,7 @@ export class Quarkdown {
         </div>
       </div>
     `;
-    if (this.config.themeToggle) this._injectThemeToggle();
+    this._enhanceNav();
     this.meta.update();
   }
 
@@ -505,7 +505,7 @@ export class Quarkdown {
         </div>
       `;
     }
-    if (this.config.themeToggle) this._injectThemeToggle();
+    this._enhanceNav();
     this.meta.update();
   }
 
@@ -575,7 +575,7 @@ export class Quarkdown {
       this.content.scrollToHash();
       if (this.config.externalLinksNewTab) this.content.openExternalLinks(this.container);
       this.content.executeScripts(this.container);
-      if (this.config.themeToggle) this._injectThemeToggle();
+      this._enhanceNav();
       this.meta.update(post);
     } catch (error) {
       console.error('Quarkdown: Failed to load post:', error);
@@ -687,6 +687,50 @@ export class Quarkdown {
 
   _systemIcon() {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>';
+  }
+
+  _enhanceNav() {
+    if (this.config.themeToggle) this._injectThemeToggle();
+    this._injectNavToggle();
+  }
+
+  // --- Mobile nav toggle (burger) ---
+  // Only the text links collapse; lang switcher and theme toggle stay visible.
+  // The nav is re-rendered on every route change, so the open state resets by itself.
+
+  _injectNavToggle() {
+    const nav = this.container.querySelector('.main-nav');
+    if (!nav || nav.querySelector('.nav-toggle') || !nav.querySelector(':scope > a')) return;
+    nav.id = nav.id || 'main-nav';
+    const btn = document.createElement('button');
+    btn.className = 'nav-toggle';
+    const label = this.t('nav.menu');
+    btn.setAttribute('aria-label', label !== 'nav.menu' ? label : 'Menu');
+    btn.setAttribute('aria-controls', nav.id);
+    btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" width="18" height="18"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
+    btn.onclick = () => this._setNavOpen(nav, !nav.classList.contains('nav-open'));
+    nav.appendChild(btn);
+
+    if (!this._navCloseListenersBound) {
+      this._navCloseListenersBound = true;
+      document.addEventListener('click', (e) => {
+        const open = document.querySelector('.main-nav.nav-open');
+        if (open && !open.contains(e.target)) this._setNavOpen(open, false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const open = document.querySelector('.main-nav.nav-open');
+        if (!open) return;
+        this._setNavOpen(open, false);
+        open.querySelector('.nav-toggle')?.focus();
+      });
+    }
+  }
+
+  _setNavOpen(nav, isOpen) {
+    nav.classList.toggle('nav-open', isOpen);
+    nav.querySelector('.nav-toggle')?.setAttribute('aria-expanded', String(isOpen));
   }
 
   _injectThemeToggle() {

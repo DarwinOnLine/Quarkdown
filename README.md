@@ -17,6 +17,7 @@ Zero-dependency Markdown SPA blog engine for GitHub Pages.
 - **Reading time** — estimated reading time displayed on posts
 - **Table of contents** — floating sidebar TOC generated from h2/h3 headings, with scroll spy and click-outside-to-close
 - **Lazy loading** — automatic `loading="lazy"` on images, except the hero (LCP candidate), which gets `fetchpriority="high"`
+- **Mobile navigation** — under 600px, nav links collapse behind a burger button (disclosure pattern, closes on Escape, outside click and navigation)
 - **Light/Dark/System theme** — three-way toggle with OS detection and localStorage persistence
 - **Canonical URLs** — dynamic `<link rel="canonical">` on every page
 - **Open Graph builder** — static OG meta pages for GitHub Pages social sharing (including tag pages)
@@ -107,7 +108,7 @@ const app = new Quarkdown({
   // i18n
   translations: {
     en: {
-      nav: { home: 'Home', blog: 'Blog' },
+      nav: { home: 'Home', blog: 'Blog', menu: 'Menu' },
       blog: {
         title: 'Blog', noPosts: 'No posts yet.',
         readingTime: '{min} min read',
@@ -120,7 +121,7 @@ const app = new Quarkdown({
       search: { placeholder: 'Search articles...', noResults: 'No results found.' },
     },
     fr: {
-      nav: { home: 'Accueil', blog: 'Blog' },
+      nav: { home: 'Accueil', blog: 'Blog', menu: 'Menu' },
       blog: {
         title: 'Blog', noPosts: 'Aucun article.',
         readingTime: '{min} min de lecture',
@@ -236,7 +237,7 @@ To add a new language (e.g. Spanish `es`):
    translations: {
        // ...existing...
        es: {
-           nav: { home: 'Inicio', blog: 'Blog' },
+           nav: { home: 'Inicio', blog: 'Blog', menu: 'Menú' },
            blog: { title: 'Blog', noPosts: 'No hay artículos.', readMore: 'Leer más' },
            pagination: { previous: 'Anterior', next: 'Siguiente' },
            date: { locale: 'es-ES' },

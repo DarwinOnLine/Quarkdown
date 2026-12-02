@@ -703,7 +703,8 @@ body::before {
 
 /* ===================== THEME TOGGLE ===================== */
 
-.theme-toggle {
+.theme-toggle,
+.nav-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -717,7 +718,15 @@ body::before {
     transition: none;
 }
 
-.theme-toggle:hover {
+/* Burger: only shown under the mobile breakpoint (see RESPONSIVE) */
+.nav-toggle {
+    display: none;
+    margin-left: 0;
+}
+
+.theme-toggle:hover,
+.nav-toggle:hover,
+.nav-toggle[aria-expanded="true"] {
     background: var(--qd-accent);
     border-color: var(--qd-accent);
     color: #fff;
@@ -1184,6 +1193,40 @@ body::before {
 
     .cursor-dot {
         display: none;
+    }
+}
+
+/* Mobile nav: text links collapse behind the burger, expanded inline below the bar */
+@media (max-width: 600px) {
+    .main-nav {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 0.5rem;
+    }
+
+    .nav-toggle {
+        display: inline-flex;
+    }
+
+    .main-nav:has(.nav-toggle) > a {
+        display: none;
+    }
+
+    .main-nav.nav-open > a {
+        display: block;
+        order: 10;
+        flex-basis: 100%;
+        padding: 0.8rem 0;
+        border-bottom: 1px solid var(--qd-border);
+    }
+
+    .main-nav.nav-open > a:first-of-type {
+        margin-top: 1rem;
+        border-top: 1px solid var(--qd-border);
+    }
+
+    .main-nav.nav-open > a:last-of-type {
+        border-bottom: none;
     }
 }
 
