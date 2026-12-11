@@ -27,6 +27,7 @@ Zero-dependency Markdown SPA blog engine for GitHub Pages.
 - **Starfield 404** — interactive canvas animation with warp speed effect
 - **Cursor dot** — decorative mouse-following dot (optional)
 - **Analytics** — provider-agnostic page view tracking (Umami, Plausible, Fathom, Google Analytics, or custom)
+- **Comments** — optional [giscus](https://giscus.app) widget on posts (GitHub Discussions), off by default
 - **Theming** — CSS custom properties for easy customization
 - **Accessibility** — ARIA labels, roles and states on all interactive elements, `<main>` landmark, `<html lang>` kept in sync with the active language, WCAG AA contrast on the default theme
 - **Performance** — no render-blocking third-party CSS, parallel font/CDN loading with `preconnect`, `defer` on all script dependencies
@@ -139,6 +140,14 @@ const app = new Quarkdown({
   analytics: {
     provider: 'umami',
     websiteId: 'your-website-id',
+  },
+
+  // Comments (optional — see Comments section below)
+  comments: {
+    repo: 'username/username.github.io',
+    repoId: 'R_xxxxxxxxxx',
+    category: 'Announcements',
+    categoryId: 'DIC_xxxxxxxxxxxxxxxx',
   },
 
   // Custom renderers (optional)
@@ -502,6 +511,69 @@ analytics: {
 
 Remove the `analytics` key from your config, or don't include it.
 
+## Comments
+
+Comments are **off by default**. When enabled, every post ends with a [giscus](https://giscus.app) widget: comments are stored in the **GitHub Discussions** of a repository you own, with no server or database to run.
+
+> **Readers need a GitHub account to comment.** giscus posts with the reader's own GitHub identity, so there is no email-only or anonymous mode. Until a reader signs in, a short note says so above the widget.
+
+### Enabling comments
+
+1. **Use a public repository.** The blog repository itself is the simplest choice.
+2. **Enable Discussions** on it: *Settings → General → Features → Discussions*, or `gh repo edit owner/repo --enable-discussions`.
+3. **Install the giscus app** at [github.com/apps/giscus](https://github.com/apps/giscus) and grant it **only** this repository.
+4. **Choose a category.** Prefer an *Announcement*-type category, such as the default `Announcements`: only maintainers and giscus can open threads there, so readers cannot start stray discussions.
+5. **Get the IDs.** Fill in the form at [giscus.app](https://giscus.app) and copy `data-repo-id` and `data-category-id`. You can also query them with the GitHub CLI:
+
+   ```bash
+   gh api graphql -f query='{ repository(owner: "owner", name: "repo") {
+     id discussionCategories(first: 20) { nodes { id name } } } }'
+   ```
+
+6. **Add the `comments` block** to your Quarkdown config:
+
+   ```javascript
+   comments: {
+     repo: 'owner/repo',                  // required
+     repoId: 'R_xxxxxxxxxx',              // required
+     category: 'Announcements',           // required
+     categoryId: 'DIC_xxxxxxxxxxxxxxxx',  // required
+     // themes: { light: 'light', dark: 'transparent_dark' },  // giscus theme per site theme
+     // inputPosition: 'top',             // or 'bottom'
+     // reactions: true,                  // reactions on the post itself
+   }
+   ```
+
+7. **Check it works.** `curl -s "https://giscus.app/api/discussions/categories?repo=owner/repo"` should list your categories. The error `giscus is not installed on this repository` means step 3 is missing.
+
+If a required key is missing, comments stay off and a warning is logged in the browser console.
+
+### Behaviour
+
+- **One thread per post and language.** The thread key is `{lang}/{slug}`, matched in giscus strict mode (by hash, not by fuzzy title search). Renaming a slug detaches its thread.
+- **The widget follows the theme toggle** (light/dark/system), without reloading.
+- **The widget speaks the page language** (`data-lang`). giscus supports [about 35 locales](https://github.com/giscus/giscus/tree/main/locales).
+- **Only the default post template** renders the comments section. With a custom `renderPost`, add `<div class="giscus"></div>` to your markup and the widget is mounted in it.
+
+### Translations
+
+Defaults are in English. Override them per language:
+
+```javascript
+translations: {
+  fr: {
+    blog: {
+      comments: 'Commentaires',
+      commentsNote: 'Pour commenter, il faut un compte GitHub.',
+    },
+  },
+}
+```
+
+### Disabling comments
+
+Remove the `comments` key from your config. Existing discussions stay on GitHub.
+
 ## Architecture
 
 | Module | Role |
@@ -513,6 +585,7 @@ Remove the `analytics` key from your config, or don't include it.
 | `blog.js` | Post index, pagination |
 | `meta.js` | OG/Twitter meta tag management |
 | `analytics.js` | Provider-agnostic page view tracking |
+| `comments.js` | Optional giscus comments widget |
 | `effects.js` | Cursor dot, starfield 404 |
 | `search.js` | Client-side search engine |
 | `og-builder.js` | Static OG page generator (Node.js) |

@@ -9,6 +9,7 @@ import { MetaManager } from './meta.js';
 import { initCursorDot, initStarfield } from './effects.js';
 import { Analytics } from './analytics.js';
 import { SearchEngine } from './search.js';
+import { Comments } from './comments.js';
 
 function esc(str) {
   const d = document.createElement('div');
@@ -43,6 +44,7 @@ export class Quarkdown {
    * @param {Function} [config.renderNav] - Custom nav renderer (ctx) => string
    * @param {Function} [config.renderLoading] - Custom loading renderer () => string
    * @param {Object} [config.analytics] - Analytics provider config (see Analytics class)
+   * @param {Object} [config.comments] - Optional giscus comments on posts (see Comments class)
    * @param {boolean} [config.toc] - Enable table of contents on posts (default: true)
    * @param {boolean} [config.search] - Enable client-side search (default: true)
    * @param {boolean} [config.themeToggle] - Enable light/dark theme toggle (default: false)
@@ -93,6 +95,7 @@ export class Quarkdown {
 
     this.analytics = this.config.analytics ? new Analytics(this.config.analytics) : null;
     this.search = this.config.search ? new SearchEngine() : null;
+    this.comments = Comments.create(this.config.comments);
 
     if (this.config.cursorDot) initCursorDot();
     if (this.config.themeToggle) this._initThemeToggle();
@@ -556,6 +559,7 @@ export class Quarkdown {
               <div class="post-content">${html}</div>
             </article>
             <nav class="post-nav">${prevLink}${nextLink}</nav>
+            ${this.comments ? this._commentsSection() : ''}
           </div>
         `;
       }
@@ -575,6 +579,8 @@ export class Quarkdown {
       this.content.scrollToHash();
       if (this.config.externalLinksNewTab) this.content.openExternalLinks(this.container);
       this.content.executeScripts(this.container);
+      const commentsEl = this.comments && this.container.querySelector('.giscus');
+      if (commentsEl) this.comments.mount(commentsEl, { term: `${ctx.lang}/${slug}`, lang: ctx.lang });
       this._enhanceNav();
       this.meta.update(post);
     } catch (error) {
@@ -649,6 +655,18 @@ export class Quarkdown {
     });
   }
 
+  _commentsSection() {
+    const tOr = (key, fallback) => { const v = this.t(key); return v !== key ? v : fallback; };
+    const note = Comments.isSignedIn()
+      ? ''
+      : `<p class="post-comments-note">${tOr('blog.commentsNote', 'Commenting requires a GitHub account.')}</p>`;
+    return `<section class="post-comments">
+              <h2 class="post-comments-title">${tOr('blog.comments', 'Comments')}</h2>
+              ${note}
+              <div class="giscus"></div>
+            </section>`;
+  }
+
   _applyTheme() {
     if (this._themeMode === 'system') {
       const osLight = window.matchMedia('(prefers-color-scheme: light)').matches;
@@ -656,6 +674,7 @@ export class Quarkdown {
     } else {
       document.documentElement.setAttribute('data-theme', this._themeMode);
     }
+    this.comments?.syncTheme();
   }
 
   toggleTheme() {
@@ -906,3 +925,4 @@ export { MetaManager } from './meta.js';
 export { initCursorDot, initStarfield } from './effects.js';
 export { Analytics } from './analytics.js';
 export { SearchEngine } from './search.js';
+export { Comments } from './comments.js';

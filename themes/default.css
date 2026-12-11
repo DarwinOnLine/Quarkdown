@@ -1005,6 +1005,30 @@ body::before {
     color: var(--qd-accent);
 }
 
+/* ===================== COMMENTS (giscus) ===================== */
+
+.post-comments {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 2px solid var(--qd-border);
+}
+
+.post-comments-title {
+    font-family: var(--qd-font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--qd-muted);
+    margin-bottom: 1rem;
+}
+
+.post-comments-note {
+    font-size: 0.9rem;
+    color: var(--qd-muted);
+    margin-bottom: 1.5rem;
+}
+
 /* ===================== LOADING ===================== */
 
 .loading-page {
